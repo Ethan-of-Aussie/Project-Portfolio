@@ -101,7 +101,7 @@ def getDataFromFoodFile(limit: int, offset: int):
 def filterBoxes(trait: str, limit: int, offset: int):
 # Filter Logic based on nutriments properties
     result = conn.execute(f"""
-        SELECT 
+        SELECT
             code,
             product,
             allergies,
