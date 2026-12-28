@@ -21,7 +21,7 @@ import { Field } from "@base-ui/react/field";
 import useAnimatedRemoval from "@/hooks/useAnimatedRemoval";
 import styles from "./index.module.css";
 import { log } from "node:console";
-import axios, { isAxiosError } from "axios";
+import axios, { AxiosInstance, isAxiosError } from "axios";
 
 export function DietPlanForm({setPlan}: {setPlan: () => void}) {
   const [selectedConsumables, setSelectedConsumables] = useState<
@@ -62,10 +62,9 @@ export function DietPlanForm({setPlan}: {setPlan: () => void}) {
       } as ConsumableRequest;
     });
     console.log(createTableRequest);
-    let response;
     let isSucess = false;
     try {
-      response = await api.post("/api/v1/plans/create", createTableRequest);
+      const response = await api.post("/api/v1/plans/create", createTableRequest);
       setPlan();
       isSucess = true;
     } catch(e) {
