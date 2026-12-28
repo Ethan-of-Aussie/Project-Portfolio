@@ -160,10 +160,18 @@ class Facade:
             self.UserRepo.get(user_id)
 
             plan = PlanOrm(**payload.model_dump(exclude_unset=True))
+            if plan.name == "" or plan.name == None:
+                raise HTTPException(
+                status_code=403,
+                detail= str("No dieplan name is provided"))
             plan.owner = user_id
             plan.consumables = []
             self.PlanRepo.add(plan)
             print(f"plann id {plan.id}")
+            if payload.consumables == [] or payload.consumables == None:
+                raise HTTPException(
+                status_code=403,
+                detail= str("No consumables selected"))
             existingConsumables = self.create_consumables([item for item in payload.consumables], plan_id=plan.id)
             if len(existingConsumables) > 0:
                 return {"plan id": plan.id, 

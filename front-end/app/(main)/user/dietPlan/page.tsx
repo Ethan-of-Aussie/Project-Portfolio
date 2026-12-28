@@ -20,6 +20,8 @@ import { getDietPlan, getExternalConsumables } from "@/lib/user/dietPlan";
 import { Field } from "@base-ui/react/field";
 import useAnimatedRemoval from "@/hooks/useAnimatedRemoval";
 import styles from "./index.module.css";
+import { log } from "node:console";
+import axios, { isAxiosError } from "axios";
 
 export function DietPlanForm({setPlan}: {setPlan: () => void}) {
   const [selectedConsumables, setSelectedConsumables] = useState<
@@ -60,10 +62,16 @@ export function DietPlanForm({setPlan}: {setPlan: () => void}) {
       } as ConsumableRequest;
     });
     console.log(createTableRequest);
-    const response = await api.post("/api/v1/plans/create", createTableRequest);
-    if (response.status == 200) setPlan();
-    console.log("is respond back", response);
-    return response.status == 200;;
+    let response;
+    let isSucess = false;
+    try {
+      response = await api.post("/api/v1/plans/create", createTableRequest);
+      isSucess = true;
+    } catch(e) {
+      console.log(e?.response);
+      isSucess = false;
+    }
+    return isSucess;
   };
   const addSelectedConsumables = (consumable: ExternalConsumable) => {
     setSelectedConsumables((prev) => [...prev, consumable]);
