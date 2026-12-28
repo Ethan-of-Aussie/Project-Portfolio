@@ -1,6 +1,7 @@
 import os
 import duckdb
 import shutil
+
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -13,17 +14,71 @@ conn.execute("SET temp_directory='./tmp'")
 conn.execute("INSTALL httpfs")
 conn.execute("LOAD httpfs")
 
+ACCOUNT_ID = os.getenv("ACCOUNT_ID_2")
+ACCESS_KEY_ID = os.getenv("ACCESS_KEY_ID_2")
+SECRET_ACCESS_KEY = os.getenv("SECRET_ACCESS_KEY_2")
 
 # ︾ Creating the database as an index for performence ︾
-if not os.path.exists("nutriment_index.parquet"):
-    print("Generating nutriment_index")
-    conn.execute("""
-        COPY (
-        SELECT
-            code,
-            product_name[1].text AS product,
-            allergens_tags AS allergies,
-            {
+# if not os.path.exists("nutriment_index.parquet"):
+#     print("Generating nutriment_index")
+#     conn.execute("""
+#         COPY (
+#         SELECT
+#             code,
+#             product_name[1].text AS product,
+#             allergens_tags AS allergies,
+#             {
+#                 'name': item.name,
+#                 'value': item.value,
+#                 'value_100g': item."100g",
+#                 'serving': item.serving,
+#                 'unit': item.unit,
+#                 'prepared_value': item.prepared_value,
+#                 'prepared_100g': item.prepared_100g,
+#                 'prepared_serving': item.prepared_serving,
+#                 'prepared_unit': item.prepared_unit,
+#             } AS item,
+#         FROM read_parquet('../back-end/app/data/food.parquet'),
+#         UNNEST(nutriments) AS t(item),
+#         )
+#         TO 'nutriment_index.parquet'
+#         (FORMAT PARQUET)
+#     """
+#     )
+
+# Configure Cloudflare R2
+conn.execute("""
+    CREATE OR REPLACE SECRET r2_secret (
+        TYPE R2,
+        KEY_ID $key_id,
+        SECRET $secret_key,
+        REGION 'auto',
+        ENDPOINT $endpoint,
+        URL_STYLE 'path'
+    )
+""", {
+    "key_id": ACCESS_KEY_ID,
+    "secret_key": SECRET_ACCESS_KEY,
+    "endpoint": f"{ACCOUNT_ID}.r2.cloudflarestorage.com"
+})
+
+print(
+    conn.execute(
+        "SELECT current_setting('memory_limit')"
+    ).fetchall()
+)
+def getDataFromFoodFile(limit: int, offset: int):
+
+    BATCH_SIZE:int = 100000
+    
+    queryOffset: int = limit%BATCH_SIZE
+    segmentIndex: int = int((limit)/BATCH_SIZE)
+
+    result = conn.execute("""
+                SELECT
+                code,
+                product_name[1].text AS product,
+                list_transform(nutriments, lambda item: {
                 'name': item.name,
                 'value': item.value,
                 'value_100g': item."100g",
@@ -33,31 +88,10 @@ if not os.path.exists("nutriment_index.parquet"):
                 'prepared_100g': item.prepared_100g,
                 'prepared_serving': item.prepared_serving,
                 'prepared_unit': item.prepared_unit,
-            } AS item,
-        FROM read_parquet('../back-end/app/data/food.parquet'),
-        UNNEST(nutriments) AS t(item),
-        )
-        TO 'nutriment_index.parquet'
-        (FORMAT PARQUET)
-    """
-    )
-
-print(
-    conn.execute(
-        "SELECT current_setting('memory_limit')"
-    ).fetchall()
-)
-def getDataFromFoodFile(limit: int, offset: int):
-    result = conn.execute(f"""
-                SELECT
-                    code,
-                    product,
-                    allergies,
-                    list(item) AS nutriments
-                FROM read_parquet('nutriment_index.parquet')
-                GROUP BY code, product, allergies
-                LIMIT {limit} OFFSET {offset}
-            """).fetchdf()
+                }) AS nutriments,
+                FROM read_parquet('r2://dietplan-segments/data_' || ? || '.parquet')
+                LIMIT ? OFFSET ?
+            """, [str(segmentIndex) , queryOffset, offset]).fetchdf()
     return result
 # product_name, code, ingredients_text, nutriments, ingredients
 
@@ -87,9 +121,19 @@ def searchField(string: str, limit: int, offset: int):
     res = conn.execute(f"""
         SELECT 
             code,
-            product,
-            allergies,
-            list(item) AS nutriments
+            product_name[1].text AS product,
+            allergens_tags AS allergies,
+            {
+                'name': item.name,
+                'value': item.value,
+                'value_100g': item."100g",
+                'serving': item.serving,
+                'unit': item.unit,
+                'prepared_value': item.prepared_value,
+                'prepared_100g': item.prepared_100g,
+                'prepared_serving': item.prepared_serving,
+                'prepared_unit': item.prepared_unit,
+            } AS item,
         FROM read_parquet('nutriment_index.parquet')
         WHERE product ILIKE '%{string}%'
         GROUP BY code, product, allergies

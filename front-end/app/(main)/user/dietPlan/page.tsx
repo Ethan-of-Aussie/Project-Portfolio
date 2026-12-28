@@ -52,7 +52,7 @@ export function DietPlanForm() {
       return {
         name: item.product,
         code: item.code,
-        nutriments: item.nutriments,
+        nutriments: item.nutriments ?? [],
         weight: 0,
         quantity: 0,
         allergies: [],
