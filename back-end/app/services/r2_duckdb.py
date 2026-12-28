@@ -71,8 +71,8 @@ def getDataFromFoodFile(limit: int, offset: int):
 
     BATCH_SIZE:int = 100000
     
-    queryOffset: int = limit%BATCH_SIZE
-    segmentIndex: int = int((limit)/BATCH_SIZE)
+    queryOffset: int = offset%BATCH_SIZE
+    segmentIndex: int = int((offset)/BATCH_SIZE)
 
     # COUNT(*) OVER() as dataAmount, for entire file row count
     result = conn.execute("""
@@ -92,7 +92,7 @@ def getDataFromFoodFile(limit: int, offset: int):
                 }) AS nutriments,
                 FROM read_parquet('r2://dietplan-segments/data_' || ? || '.parquet')
                 LIMIT ? OFFSET ?
-            """, [str(segmentIndex) , queryOffset, offset]).fetchdf()
+            """, [str(segmentIndex) , limit, queryOffset]).fetchdf()
     return result
 # product_name, code, ingredients_text, nutriments, ingredients
 
