@@ -74,6 +74,7 @@ def getDataFromFoodFile(limit: int, offset: int):
     queryOffset: int = limit%BATCH_SIZE
     segmentIndex: int = int((limit)/BATCH_SIZE)
 
+    # COUNT(*) OVER() as dataAmount, for entire file row count
     result = conn.execute("""
                 SELECT
                 code,
