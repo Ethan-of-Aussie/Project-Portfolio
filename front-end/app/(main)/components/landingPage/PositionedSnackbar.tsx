@@ -31,6 +31,7 @@ export default function PositionedSnackbar(alertProp : alertProps) {
   });
   const { vertical, horizontal, open } = state;
   const [open2, setOpen2] = React.useState(false);
+  const [status, setStatus] = React.useState<"success" | "error">("success");
 
   const handleClick = (newState: SnackbarOrigin) => () => {
     setState({ ...newState, open: true });
@@ -55,7 +56,10 @@ export default function PositionedSnackbar(alertProp : alertProps) {
         color="success"
         onClick={ async (e) => {
           let isSucess = await alertProp.onSubmit();
-          if (isSucess) handleClick({ vertical: 'top', horizontal: 'right' })();
+          console.log("ppoo" + isSucess);
+          
+          handleClick({ vertical: 'top', horizontal: 'right' })();
+          setStatus(isSucess ? "success" : "error");
         }}
       >
         Submit
@@ -74,11 +78,11 @@ export default function PositionedSnackbar(alertProp : alertProps) {
         slots={{ transition: SlideLeft }}
       >
         <Alert
-          severity="success"
+          severity={status}
           variant="filled"
           onClose={() => setOpen2(false)}
         >
-          { alertProp.alertText }
+          { status == "success" ? alertProp.alertText : "Failed to create" }
         </Alert>
       </Snackbar>
     </Box>

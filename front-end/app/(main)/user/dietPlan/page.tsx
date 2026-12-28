@@ -68,8 +68,10 @@ export function DietPlanForm({setPlan}: {setPlan: () => void}) {
       response = await api.post("/api/v1/plans/create", createTableRequest);
       isSucess = true;
     } catch(e) {
-      console.log(e?.response);
+      console.log(e?.response.data.detail);
       isSucess = false;
+      console.log("gs" + isSucess);
+      
     }
     return isSucess;
   };
