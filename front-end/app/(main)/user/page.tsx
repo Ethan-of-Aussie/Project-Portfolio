@@ -144,7 +144,7 @@ export default function User() {
           </div>
         </div>
       </div>
-      <div>
+      {/* <div>
         <h2 className="mb-4 text-xl font-semibold text-gray-900">
           Favorite Restaurant
         </h2>
@@ -174,7 +174,7 @@ export default function User() {
             }}></GoogleMap>
           </div>
         </div>
-      </div>
+      </div> */}
       <div className="mb-8">
         <h2 className="mb-4 text-xl font-semibold text-gray-900">
           My Diet Plans
